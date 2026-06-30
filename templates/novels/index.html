@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的书架</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+            background: #f5f3f0;
+            color: #333;
+            min-height: 100vh;
+        }
+        .site-header {
+            background: white;
+            border-bottom: 1px solid #e8e4df;
+            padding: 18px 20px 14px;
+        }
+        .site-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 4px;
+        }
+        .site-header-top h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            letter-spacing: 0.05em;
+        }
+        .site-header-sub {
+            font-size: 13px;
+            color: #aaa;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+        .header-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        .import-btn {
+            background: linear-gradient(135deg, #c8a882, #d4b895);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 7px 20px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: box-shadow 0.2s, transform 0.15s;
+            box-shadow: 0 2px 8px rgba(200,168,130,0.35);
+        }
+        .import-btn:hover {
+            box-shadow: 0 4px 14px rgba(200,168,130,0.5);
+            transform: translateY(-1px);
+        }
+        .admin-btn {
+            background: transparent;
+            color: #bbb;
+            border: 1px solid #e8e4df;
+            border-radius: 20px;
+            padding: 7px 16px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+        .admin-btn:hover { color: #999; border-color: #d0ccc8; }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 24px 16px 60px;
+        }
+        .section-title {
+            font-size: 13px;
+            color: #aaa;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            padding-left: 4px;
+        }
+        .novel-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .novel-card {
+            background: white;
+            border-radius: 12px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            text-decoration: none;
+            color: inherit;
+            transition: box-shadow 0.2s, transform 0.15s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .novel-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            transform: translateY(-1px);
+        }
+        .novel-cover {
+            width: 52px;
+            height: 70px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #c8a882, #d4b895);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+            color: rgba(255,255,255,0.9);
+        }
+        .novel-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .novel-title-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #222;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .novel-author {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 6px;
+        }
+        .novel-desc {
+            font-size: 13px;
+            color: #bbb;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.5;
+        }
+        .novel-arrow {
+            color: #ddd;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #bbb;
+        }
+        .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+        .empty-state p { font-size: 15px; }
+    </style>
+</head>
+<body>
+    <div class="site-header">
+        <div class="site-header-top">
+            <h1>📚 我的书架</h1>
+        </div>
+        <div class="site-header-sub">好书相伴，享受阅读</div>
+        <div class="header-actions">
+            <a href="/import/" class="import-btn">📥 导入 TXT</a>
+            <a href="/book-source/" class="import-btn" style="background:linear-gradient(135deg,#6a9fd8,#82b3e0);box-shadow:0 2px 8px rgba(106,159,216,0.35);">📡 书源</a>
+            <a href="/admin/" class="admin-btn">⚙️ 后台</a>
+        </div>
+    </div>
+    <div class="container">
+        {% if novels %}
+            <div class="section-title">全部书目（{{ novels|length }} 本）</div>
+            <div class="novel-grid">
+                {% for novel in novels %}
+                <a href="{% url 'novel_detail' novel.id %}" class="novel-card">
+                    <div class="novel-cover">📖</div>
+                    <div class="novel-info">
+                        <div class="novel-title-text">{{ novel.title }}</div>
+                        <div class="novel-author">{{ novel.author|default:"佚名" }}</div>
+                        {% if novel.description %}
+                            <div class="novel-desc">{{ novel.description }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="novel-arrow">›</div>
+                </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="icon">📭</div>
+                <p>还没有添加任何小说，点击上方「导入 TXT」开始吧</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

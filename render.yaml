@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: novel-reader
+    env: python
+    buildCommand: ./build.sh
+    startCommand: gunicorn novel_project.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
+      - key: PRODUCTION
+        value: "true"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

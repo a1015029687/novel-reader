@@ -1,0 +1,63 @@
+{
+  "name": "novel-reader",
+  "version": "1.0.0",
+  "description": "小说阅读器桌面版",
+  "main": "main.js",
+  "scripts": {
+    "start": "node start.js",
+    "build": "electron-builder --win --x64",
+    "build-portable": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.novel.reader",
+    "productName": "NovelReader",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "小说阅读器"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/.cache"
+    ],
+    "extraResources": [
+      {
+        "from": "../",
+        "to": "django_app",
+        "filter": [
+          "**/*",
+          "!electron/**",
+          "!*.txt",
+          "!.git/**",
+          "!__pycache__/**",
+          "!*.pyc"
+        ]
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^42.4.0",
+    "electron-builder": "latest"
+  },
+  "dependencies": {
+    "electron-store": "^8.1.0"
+  }
+}

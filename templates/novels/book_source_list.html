@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>书源管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+            background: #f5f3f0;
+            color: #333;
+            min-height: 100vh;
+        }
+        .site-header {
+            background: white;
+            border-bottom: 1px solid #e8e4df;
+            padding: 18px 20px 14px;
+            text-align: center;
+        }
+        .site-header h1 { font-size: 20px; font-weight: 600; color: #333; }
+        .site-header-sub { font-size: 13px; color: #aaa; margin-top: 4px; }
+        .container { max-width: 680px; margin: 0 auto; padding: 20px 16px 60px; }
+
+        .msg {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .msg-success { background: #e8f5e9; color: #2e7d32; }
+        .msg-error { background: #fce4ec; color: #c62828; }
+
+        /* 导入区域 */
+        .import-section {
+            background: white;
+            border-radius: 14px;
+            padding: 24px 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .import-section h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #333;
+        }
+        .tab-bar {
+            display: flex;
+            gap: 0;
+            margin-bottom: 16px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e8e4df;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            background: #faf8f5;
+            color: #888;
+            font-size: 14px;
+            border: none;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: #c8a882;
+            color: white;
+            font-weight: 500;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 6px;
+        }
+        .form-group input[type="text"],
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #e0dcd8;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: #c8a882;
+        }
+        .form-group textarea { min-height: 120px; resize: vertical; }
+        .btn-primary {
+            background: linear-gradient(135deg, #c8a882, #d4b895);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 24px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: box-shadow 0.2s, transform 0.15s;
+            box-shadow: 0 2px 8px rgba(200,168,130,0.35);
+        }
+        .btn-primary:hover {
+            box-shadow: 0 4px 14px rgba(200,168,130,0.5);
+            transform: translateY(-1px);
+        }
+        .btn-search {
+            background: linear-gradient(135deg, #6a9fd8, #82b3e0);
+            box-shadow: 0 2px 8px rgba(106,159,216,0.35);
+        }
+        .btn-search:hover {
+            box-shadow: 0 4px 14px rgba(106,159,216,0.5);
+        }
+
+        /* 书源列表 */
+        .source-list { display: flex; flex-direction: column; gap: 8px; }
+        .source-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .source-icon {
+            width: 42px; height: 42px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #c8a882, #d4b895);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+        }
+        .source-info { flex: 1; min-width: 0; }
+        .source-name { font-size: 15px; font-weight: 600; color: #222; margin-bottom: 2px; }
+        .source-url { font-size: 12px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .source-group { font-size: 11px; color: #c8a882; background: #faf5ed; padding: 2px 8px; border-radius: 10px; margin-top: 4px; display: inline-block; }
+        .source-actions { display: flex; gap: 8px; }
+        .btn-small {
+            padding: 6px 12px;
+            border-radius: 14px;
+            font-size: 12px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            transition: all 0.2s;
+        }
+        .btn-search-sm { background: #e8f0fe; color: #5a8fc7; }
+        .btn-search-sm:hover { background: #d4e4fa; }
+        .btn-delete { background: #fce4ec; color: #c62828; }
+        .btn-delete:hover { background: #f8bbd0; }
+
+        .empty-state { text-align: center; padding: 50px 20px; color: #bbb; }
+        .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f5f1ec;
+            color: #8a7560;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: 1px solid #e8e0d5;
+            transition: all 0.2s;
+        }
+        .back-btn:hover {
+            background: #ede5d8;
+            color: #6b5940;
+            transform: translateX(-2px);
+        }
+        .back-link {
+            display: inline-block;
+            color: #bbb;
+            text-decoration: none;
+            font-size: 14px;
+            margin-top: 20px;
+            border-bottom: 1px dashed #ddd;
+            padding-bottom: 2px;
+        }
+        .back-link:hover { color: #888; }
+        .header-back {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* 搜索快捷入口 */
+        .quick-search {
+            background: white;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .quick-search h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+        .search-row {
+            display: flex;
+            gap: 8px;
+        }
+        .search-row input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #e0dcd8;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-row input:focus { border-color: #6a9fd8; }
+    </style>
+</head>
+<body>
+    <div class="site-header" style="position:relative;">
+        <a href="{% url 'index' %}" class="back-btn header-back">← 书架</a>
+        <h1>📡 书源管理</h1>
+        <div class="site-header-sub">导入书源，在线搜索并下载小说</div>
+    </div>
+
+    <div class="container">
+        {% if success %}
+            <div class="msg msg-success">{{ success }}</div>
+        {% endif %}
+        {% if error %}
+            <div class="msg msg-error">{{ error }}</div>
+        {% endif %}
+
+        <!-- 快捷搜索 -->
+        <div class="quick-search">
+            <h2>🔍 搜索小说</h2>
+            <form action="{% url 'book_source_search' %}" method="get" class="search-row">
+                <input type="text" name="keyword" placeholder="输入小说名或作者..." value="{{ request.GET.keyword }}">
+                <select name="source_id" style="padding:8px 10px;border:1px solid #e0dcd8;border-radius:8px;font-size:13px;">
+                    <option value="">全部书源</option>
+                    {% for s in sources %}
+                        {% if s.enabled %}
+                            <option value="{{ s.id }}">{{ s.name }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn-primary btn-search">搜索</button>
+            </form>
+            <div style="margin-top:8px;display:flex;gap:6px;align-items:center;">
+                <span style="font-size:11px;color:#c8a882;">📎 或粘贴地址:</span>
+                <form action="{% url 'book_source_search' %}" method="get" style="display:flex;gap:6px;flex:1;">
+                    <input type="text" name="direct_url" placeholder="笔趣阁小说详情页 URL..." 
+                           style="flex:1;padding:7px 10px;border:1px solid #e0dcd8;border-radius:6px;font-size:12px;font-family:monospace;">
+                    <select name="source_id" style="padding:5px 8px;border:1px solid #e0dcd8;border-radius:6px;font-size:12px;">
+                        <option value="">选书源</option>
+                        {% for s in sources %}
+                            {% if s.enabled %}<option value="{{ s.id }}">{{ s.name|truncatechars:15 }}</option>{% endif %}
+                        {% endfor %}
+                    </select>
+                    <button type="submit" style="padding:6px 14px;border:none;border-radius:14px;background:#6a9fd8;color:white;cursor:pointer;font-size:12px;">跳转</button>
+                </form>
+            </div>
+            <p style="font-size:11px;color:#ccc;margin-top:4px;">💡 提示：如果搜索无结果，可直接在笔趣阁网站找到小说，复制地址粘贴到上方「粘贴地址」输入框</p>
+        </div>
+
+        <!-- 导入书源 -->
+        <div class="import-section">
+            <h2>📥 导入书源</h2>
+            <div class="tab-bar">
+                <button class="tab-btn active" onclick="switchTab('url')">从 URL 导入</button>
+                <button class="tab-btn" onclick="switchTab('json')">粘贴 JSON</button>
+            </div>
+
+            <form action="{% url 'book_source_import' %}" method="post">
+                <div id="tab-url" class="tab-content active">
+                    <div class="form-group">
+                        <label>书源 URL（.json 地址）</label>
+                        <input type="text" name="source_url" placeholder="https://example.com/source.json">
+                    </div>
+                    <input type="hidden" name="import_type" value="url">
+                    <button type="submit" class="btn-primary">导入书源</button>
+                </div>
+            </form>
+
+            <form action="{% url 'book_source_import' %}" method="post">
+                <div id="tab-json" class="tab-content">
+                    <div class="form-group">
+                        <label>粘贴 Legado 书源 JSON</label>
+                        <textarea name="source_json" placeholder='[{"bookSourceUrl":"...","bookSourceName":"..."}]'></textarea>
+                    </div>
+                    <input type="hidden" name="import_type" value="json">
+                    <button type="submit" class="btn-primary">导入书源</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 书源列表 -->
+        {% if sources %}
+            <div style="font-size:13px;color:#aaa;margin-bottom:10px;letter-spacing:0.08em;">已导入书源（{{ sources|length }} 个）</div>
+            <div class="source-list">
+                {% for source in sources %}
+                <div class="source-card">
+                    <div class="source-icon">📡</div>
+                    <div class="source-info">
+                        <div class="source-name">{{ source.name }}</div>
+                        <div class="source-url">{{ source.url }}</div>
+                        {% if source.group %}
+                            <span class="source-group">{{ source.group }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="source-actions">
+                        <a href="{% url 'book_source_search' %}?source_id={{ source.id }}" class="btn-small btn-search-sm">🔍 搜索</a>
+                        <a href="{% url 'book_source_delete' source.id %}" class="btn-small btn-delete" onclick="return confirm('确定删除此书源？')">删除</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="icon">📭</div>
+                <p>还没有导入任何书源，请通过上方导入</p>
+            </div>
+        {% endif %}
+
+        <a href="{% url 'index' %}" class="back-btn" style="margin-top:20px;">← 返回书架</a>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelector(`#tab-${tab}`).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

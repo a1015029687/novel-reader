@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ novel.title }} - 章节目录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+            background: #f5f3f0;
+            color: #333;
+            min-height: 100vh;
+        }
+        .novel-hero {
+            background: white;
+            border-bottom: 1px solid #e8e4df;
+            padding: 24px 20px 22px;
+            text-align: center;
+        }
+        .novel-hero .cover-icon {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 10px;
+        }
+        .novel-hero h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 4px;
+        }
+        .novel-hero .author-tag {
+            font-size: 14px;
+            color: #999;
+            margin-bottom: 10px;
+        }
+        .novel-hero .desc {
+            font-size: 14px;
+            color: #bbb;
+            line-height: 1.7;
+            max-width: 420px;
+            margin: 0 auto;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .read-start-btn {
+            display: inline-block;
+            margin-top: 16px;
+            background: #c8a882;
+            color: white;
+            text-decoration: none;
+            padding: 10px 28px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .read-start-btn:hover { background: #b8956e; }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 20px 16px 60px;
+        }
+        .section-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+        .section-title {
+            font-size: 13px;
+            color: #aaa;
+            letter-spacing: 0.08em;
+        }
+        .chapter-count {
+            font-size: 13px;
+            color: #ccc;
+        }
+        .chapter-list { list-style: none; }
+        .chapter-item {
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        .chapter-link {
+            display: flex;
+            align-items: center;
+            padding: 14px 18px;
+            color: #333;
+            text-decoration: none;
+            font-size: 15px;
+            transition: background 0.15s;
+            gap: 10px;
+        }
+        .chapter-link:hover { background: #f7f4f0; }
+        .chapter-link:active { background: #f0ece7; }
+        .chapter-num {
+            font-size: 12px;
+            color: #ccc;
+            min-width: 28px;
+            font-variant-numeric: tabular-nums;
+        }
+        .chapter-name {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .chapter-arrow {
+            color: #e0dbd5;
+            font-size: 16px;
+        }
+        .back-wrap {
+            text-align: center;
+            margin-top: 24px;
+        }
+        .back-link {
+            display: inline-block;
+            color: #bbb;
+            text-decoration: none;
+            font-size: 14px;
+            border-bottom: 1px dashed #ddd;
+            padding-bottom: 2px;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: #888; }
+        .append-import-btn {
+            display: inline-block;
+            margin-top: 10px;
+            color: #c8a882;
+            text-decoration: none;
+            font-size: 13px;
+            border: 1px solid #e0dcd8;
+            border-radius: 16px;
+            padding: 5px 14px;
+            transition: background 0.2s;
+        }
+        .append-import-btn:hover { background: #faf8f5; }
+        .empty-chapters {
+            text-align: center;
+            padding: 50px 0;
+            color: #bbb;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="novel-hero">
+        <span class="cover-icon">📖</span>
+        <h1>{{ novel.title }}</h1>
+        <div class="author-tag">{{ novel.author|default:"佚名" }} 著</div>
+        {% if novel.description %}
+            <div class="desc">{{ novel.description }}</div>
+        {% endif %}
+        {% if chapters %}
+            <a href="{% url 'chapter_read' novel.id chapters.0.id %}" class="read-start-btn">开始阅读</a>
+        {% endif %}
+    </div>
+
+    <div class="container">
+        {% if chapters %}
+            <div class="section-header">
+                <span class="section-title">章节目录</span>
+                <span class="chapter-count">共 {{ chapters|length }} 章</span>
+            </div>
+            <a href="{% url 'import_txt_existing' novel.id %}" class="append-import-btn">📥 追加导入章节</a>
+            <ul class="chapter-list">
+                {% for chapter in chapters %}
+                    <li class="chapter-item">
+                        <a href="{% url 'chapter_read' novel.id chapter.id %}" class="chapter-link">
+                            <span class="chapter-num">{{ forloop.counter }}</span>
+                            <span class="chapter-name">{{ chapter.title }}</span>
+                            <span class="chapter-arrow">›</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="empty-chapters">暂无章节内容</div>
+        {% endif %}
+
+        <div class="back-wrap">
+            <a href="{% url 'index' %}" class="back-link">← 返回书架</a>
+        </div>
+    </div>
+</body>
+</html>

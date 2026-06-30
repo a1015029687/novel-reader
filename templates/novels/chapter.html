@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{ chapter.title }} - {{ novel.title }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Georgia, "Noto Serif SC", "Source Han Serif CN", serif;
+            background: #faf8f5;
+            color: #333;
+            max-width: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0 24px 56px;
+            line-height: 1.95;
+            font-size: 17px;
+            min-height: 100vh;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        /* ===== 顶部标题栏（隐藏，不显示）===== */
+        .header {
+            display: none;
+        }
+
+        /* ===== 正文内容 ===== */
+        .content {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            word-break: break-word;
+            min-height: 400px;
+            padding: 8px 0 24px;
+            transition: padding-top 0.35s ease;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        .content p {
+            margin-bottom: 0.5em;
+            text-indent: 2em;
+        }
+
+        /* ===== 底部导航栏（紧凑版）===== */
+        .nav-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-top: 1px solid #e8e4df;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 6px 16px;
+            gap: 8px;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            z-index: 100;
+        }
+        .nav-bar.hidden {
+            opacity: 0;
+            transform: translateY(100%);
+            pointer-events: none;
+        }
+
+        .nav-btn {
+            padding: 5px 14px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 12px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .nav-btn.prev {
+            background: #f0ece7;
+            color: #555;
+        }
+        .nav-btn.prev:hover { background: #e5e0da; }
+        .nav-btn.next {
+            background: #c8a882;
+            color: white;
+        }
+        .nav-btn.next:hover { background: #b8956e; }
+        .nav-btn.home {
+            background: none;
+            border: 1px solid #e0dbd5;
+            color: #888;
+            padding: 5px 12px;
+        }
+        .nav-btn.home:hover {
+            border-color: #c8a882;
+            color: #c8a882;
+        }
+        .nav-btn.disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        /* 中间按钮 */
+        .nav-center {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-catalog-btn {
+            background: none;
+            border: 1px solid #e0dbd5;
+            border-radius: 6px;
+            padding: 5px 14px;
+            font-size: 12px;
+            color: #888;
+            cursor: pointer;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .nav-catalog-btn:hover {
+            border-color: #c8a882;
+            color: #c8a882;
+        }
+
+        /* ===== 返回目录链接（隐藏，已移至底部导航栏）===== */
+        .footer-back {
+            display: none;
+        }
+
+        /* ===== 顶部进度条 ===== */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #c8a882, #d4b895);
+            width: 0%;
+            z-index: 200;
+            transition: width 0.1s linear;
+        }
+
+        /* ===== 设置面板触发区 ===== */
+        .settings-hint {
+            position: fixed;
+            top: 8px;
+            right: 12px;
+            z-index: 150;
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .settings-hint.visible {
+            opacity: 1;
+        }
+        .settings-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            border: 1px solid #e8e4df;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 14px;
+            color: #888;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .settings-btn:hover {
+            background: white;
+            color: #555;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+
+        /* ===== 字体大小控制面板 ===== */
+        .font-panel {
+            position: fixed;
+            bottom: 70px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: white;
+            border: 1px solid #e8e4df;
+            border-radius: 12px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 200;
+        }
+        .font-panel.show {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateX(-50%) translateY(0);
+        }
+        .font-ctrl-btn {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #e0dbd5;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+        .font-ctrl-btn:hover {
+            background: #f0ece7;
+            color: #333;
+        }
+        .font-size-display {
+            font-size: 14px;
+            color: #666;
+            min-width: 44px;
+            text-align: center;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        /* ===== 背景切换 ===== */
+        body.theme-night {
+            background: #1a1a1a;
+            color: #c8c0b8;
+        }
+        body.theme-night .nav-bar {
+            background: rgba(30,30,30,0.96);
+            border-color: #2a2a2a;
+        }
+        body.theme-night .nav-btn.prev {
+            background: #2a2a2a;
+            color: #aaa;
+        }
+        body.theme-night .font-panel {
+            background: #222;
+            border-color: #333;
+        }
+        body.theme-night .font-ctrl-btn {
+            background: #2a2a2a;
+            border-color: #333;
+            color: #aaa;
+        }
+        body.theme-night .settings-btn {
+            background: rgba(30,30,30,0.9);
+            border-color: #333;
+            color: #aaa;
+        }
+
+        body.theme-sepia {
+            background: #f4ecd8;
+            color: #5c4a32;
+        }
+        body.theme-sepia .nav-bar {
+            background: rgba(244,236,216,0.96);
+            border-color: #d8c9b0;
+        }
+
+        /* ===== 回到顶部 ===== */
+        .back-top {
+            position: fixed;
+            right: 20px;
+            bottom: 80px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(200,168,130,0.85);
+            color: white;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            z-index: 99;
+        }
+        .back-top.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .back-top:hover { background: rgba(180,148,110,0.95); }
+
+        /* ===== 章节结束分隔 ===== */
+        .chapter-end {
+            text-align: center;
+            color: #ccc;
+            font-size: 13px;
+            padding: 20px 0 8px;
+            letter-spacing: 0.2em;
+        }
+
+        /* ===== 桌面模式增强 ===== */
+        body[data-desktop-mode="true"] .nav-bar {
+            background: rgba(255,255,255,0.98);
+        }
+        body[data-desktop-mode="true"].theme-night .nav-bar {
+            background: rgba(30,30,30,0.98);
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 480px) {
+            body { font-size: 16px; padding: 0 14px 48px; }
+            .content { max-width: 100%; }
+            .nav-btn { padding: 4px 10px; font-size: 11px; }
+            .nav-catalog-btn { padding: 4px 10px; font-size: 11px; }
+        }
+        @media (min-width: 481px) and (max-width: 768px) {
+            .content { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部阅读进度条 -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- 顶部标题栏 -->
+    <div class="header" id="pageHeader">
+        <h1>{{ chapter.title }}</h1>
+        <div class="novel-title">——《{{ novel.title }}》</div>
+        <div class="reading-progress" id="readingProgress">加载中…</div>
+    </div>
+
+    <!-- 右上角快捷按钮（随header显隐） -->
+    <div class="settings-hint" id="settingsHint">
+        <button class="settings-btn" id="fontBtn" title="字体大小">A</button>
+        <button class="settings-btn" id="themeBtn" title="切换背景">☾</button>
+    </div>
+
+    <!-- 正文 -->
+    <div class="content" id="mainContent">{{ chapter.content }}</div>
+
+    <div class="chapter-end">— 本章完 —</div>
+
+    <div class="footer-back">
+        <a href="{% url 'novel_detail' novel.id %}" class="back-link">← 返回目录</a>
+    </div>
+
+    <!-- 回到顶部 -->
+    <button class="back-top" id="backTop" title="回到顶部">↑</button>
+
+    <!-- 字体控制面板 -->
+    <div class="font-panel" id="fontPanel">
+        <button class="font-ctrl-btn" id="fontDown">A−</button>
+        <span class="font-size-display" id="fontDisplay">17px</span>
+        <button class="font-ctrl-btn" id="fontUp">A+</button>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <nav class="nav-bar" id="navBar">
+        {% if prev_chapter %}
+            <a href="{% url 'chapter_read' novel.id prev_chapter.id %}" class="nav-btn prev">上一章</a>
+        {% else %}
+            <span class="nav-btn prev disabled">上一章</span>
+        {% endif %}
+
+        <a href="{% url 'novel_detail' novel.id %}" class="nav-catalog-btn">目录</a>
+
+        <a href="{% url 'index' %}" class="nav-btn home">返回书架</a>
+
+        {% if next_chapter %}
+            <a href="{% url 'chapter_read' novel.id next_chapter.id %}" class="nav-btn next">下一章</a>
+        {% else %}
+            <span class="nav-btn next disabled">下一章</span>
+        {% endif %}
+    </nav>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ===== 元素引用 =====
+        const navBar       = document.getElementById('navBar');
+        const progressBar  = document.getElementById('progressBar');
+        const backTop      = document.getElementById('backTop');
+        const fontPanel    = document.getElementById('fontPanel');
+        const fontBtn      = document.getElementById('fontBtn');
+        const themeBtn     = document.getElementById('themeBtn');
+        const fontUp       = document.getElementById('fontUp');
+        const fontDown     = document.getElementById('fontDown');
+        const fontDisplay  = document.getElementById('fontDisplay');
+        const content      = document.getElementById('mainContent');
+
+        // ===== 检测桌面模式 =====
+        const isDesktop = !!window.electronAPI;
+
+        // ===== 状态 =====
+        let uiVisible     = true;
+        let hideTimer     = null;
+        let fontSize      = parseInt(localStorage.getItem('novel_fontSize') || '17');
+        let themeIndex    = parseInt(localStorage.getItem('novel_theme')    || '0');
+        const themes      = ['', 'theme-sepia', 'theme-night'];
+        const themeIcons  = ['☾', '☀', '●'];
+
+        // ===== 主题初始化 =====
+        applyTheme(themeIndex);
+        applyFontSize(fontSize);
+
+        // ===== 显示 / 隐藏 UI（只控制底部导航栏）=====
+        function showUI() {
+            clearTimeout(hideTimer);
+            if (!uiVisible) {
+                uiVisible = true;
+                navBar.classList.remove('hidden');
+            }
+        }
+
+        function hideUI() {
+            if (uiVisible) {
+                uiVisible = false;
+                navBar.classList.add('hidden');
+                fontPanel.classList.remove('show');
+            }
+        }
+
+        function scheduleHide(delay) {
+            clearTimeout(hideTimer);
+            hideTimer = setTimeout(hideUI, delay || 2000);
+        }
+
+        // ===== 鼠标事件：移出页面隐藏 =====
+        // 桌面模式下：鼠标离开 → 通知主进程 + 页面UI隐藏
+        // 网页模式下：只做页面UI隐藏
+        document.addEventListener('mouseleave', function () {
+            scheduleHide(400);
+            if (isDesktop) {
+                window.electronAPI.mouseLeft();
+            }
+        });
+
+        document.addEventListener('mouseenter', function () {
+            showUI();
+            scheduleHide(3000);
+            if (isDesktop) {
+                window.electronAPI.mouseEntered();
+            }
+        });
+
+        // 鼠标在页面内移动
+        document.addEventListener('mousemove', function () {
+            showUI();
+            scheduleHide(3000);
+        });
+
+        // 点击正文区域切换显隐（移动端友好）
+        content.addEventListener('click', function (e) {
+            if (e.target.tagName === 'A') return;
+            if (uiVisible) { hideUI(); }
+            else { showUI(); scheduleHide(3000); }
+        });
+
+        // 触摸设备
+        document.addEventListener('touchstart', function () {
+            showUI();
+            scheduleHide(4000);
+        }, { passive: true });
+
+        // ===== 滚动事件 =====
+        window.addEventListener('scroll', function () {
+            const scrollTop    = window.pageYOffset || document.documentElement.scrollTop;
+            const docHeight    = document.documentElement.scrollHeight - window.innerHeight;
+            const pct          = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+
+            progressBar.style.width = pct.toFixed(1) + '%';
+
+            if (scrollTop > 300) { backTop.classList.add('show'); }
+            else { backTop.classList.remove('show'); }
+        }, { passive: true });
+
+        // ===== 回到顶部 =====
+        backTop.addEventListener('click', function () {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // ===== 字体大小 =====
+        function applyFontSize(size) {
+            fontSize = Math.max(13, Math.min(24, size));
+            document.body.style.fontSize = fontSize + 'px';
+            fontDisplay.textContent = fontSize + 'px';
+            localStorage.setItem('novel_fontSize', fontSize);
+        }
+
+        fontUp.addEventListener('click', function () { applyFontSize(fontSize + 1); });
+        fontDown.addEventListener('click', function () { applyFontSize(fontSize - 1); });
+
+        fontBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            fontPanel.classList.toggle('show');
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!fontPanel.contains(e.target) && e.target !== fontBtn) {
+                fontPanel.classList.remove('show');
+            }
+        });
+
+        // ===== 主题切换 =====
+        function applyTheme(idx) {
+            themeIndex = ((idx % themes.length) + themes.length) % themes.length;
+            document.body.className = themes[themeIndex];
+            themeBtn.textContent = themeIcons[themeIndex];
+            localStorage.setItem('novel_theme', themeIndex);
+        }
+
+        themeBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            applyTheme(themeIndex + 1);
+        });
+
+        // ===== 键盘快捷键 =====
+        document.addEventListener('keydown', function (e) {
+            switch (e.key) {
+                case 'ArrowLeft':
+                case 'ArrowUp': {
+                    const prevBtn = document.querySelector('.nav-btn.prev:not(.disabled)');
+                    if (prevBtn) prevBtn.click();
+                    break;
+                }
+                case 'ArrowRight':
+                case 'ArrowDown': {
+                    const nextBtn = document.querySelector('.nav-btn.next:not(.disabled)');
+                    if (nextBtn) nextBtn.click();
+                    break;
+                }
+                case 'Escape': {
+                    // 桌面模式：ESC 通知主进程退出全屏
+                    // 网页模式：ESC 切换 UI 显隐
+                    if (isDesktop) {
+                        window.electronAPI.onEscape();
+                        if (uiVisible) hideUI();
+                        else { showUI(); scheduleHide(3000); }
+                    } else {
+                        if (uiVisible) hideUI();
+                        else { showUI(); scheduleHide(3000); }
+                    }
+                    break;
+                }
+                case 'F11': {
+                    if (isDesktop) {
+                        // 桌面模式：主进程处理全屏，前端不干扰
+                        e.preventDefault();
+                        window.electronAPI.toggleFullscreen();
+                    } else {
+                        // 网页模式：保留默认行为
+                    }
+                    break;
+                }
+            }
+        });
+
+        // ===== 记录阅读位置 =====
+        const storageKey = 'novel_pos_{{ novel.id }}_{{ chapter.id }}';
+
+        const savedPos = localStorage.getItem(storageKey);
+        if (savedPos && parseInt(savedPos) > 100) {
+            setTimeout(function () {
+                window.scrollTo({ top: parseInt(savedPos), behavior: 'smooth' });
+            }, 200);
+        }
+
+        window.addEventListener('beforeunload', function () {
+            localStorage.setItem(storageKey, window.pageYOffset);
+        });
+
+        // ===== 初始自动隐藏 =====
+        showUI();
+        scheduleHide(3000);
+
+    })();
+    </script>
+</body>
+</html>

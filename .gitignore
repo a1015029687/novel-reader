@@ -1,0 +1,32 @@
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+staticfiles/
+media/
+db.sqlite3
+*.bat
+*.sh
+
+# Deployment helpers
+package_deploy.py
+fetch_sources_v2.py
+pythonanywhere_*
+pyanywhere_*
+
+# Electron
+electron/node_modules/
+electron/dist/
+electron/out/
+
+# Large binaries
+cpolar.exe
+*.exe
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

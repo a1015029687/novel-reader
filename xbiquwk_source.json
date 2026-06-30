@@ -1,0 +1,33 @@
+[
+  {
+    "bookSourceUrl": "http://www.xbiquwk.com",
+    "bookSourceName": "笔趣阁[xbiquwk]",
+    "bookSourceGroup": "笔趣阁",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "/modules/article/search.php,{\"method\":\"POST\",\"body\":\"searchkey={{key}}\",\"charset\":\"utf-8\"}",
+    "ruleSearch": {
+      "bookList": "@css:table.grid tr",
+      "name": "@css:td.odd a@text",
+      "bookUrl": "@css:td.odd a@href",
+      "author": "@css:td:nth-child(3)@text",
+      "kind": "@css:td:nth-child(6)@text",
+      "lastChapter": "@css:td.even a@text"
+    },
+    "ruleBookInfo": {
+      "name": "@css:#info h1@text",
+      "author": "@css:#info p:first-of-type@text##^.*(?:作\s*者\s*:?|作者：)\s*##",
+      "intro": "@css:#intro@text",
+      "coverUrl": "@css:#fmimg img@src",
+      "lastChapter": "@css:#info p:nth-of-type(5) a@text"
+    },
+    "ruleToc": {
+      "chapterList": "@css:#list dl dd a",
+      "chapterName": "@text",
+      "chapterUrl": "@href"
+    },
+    "ruleContent": {
+      "content": "@css:#content@textNodes"
+    }
+  }
+]
