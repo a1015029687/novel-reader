@@ -12,4 +12,10 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: novel-db
+          property: connectionString
+
+databases:
+  - name: novel-db
+    plan: free
